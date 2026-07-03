@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Акылдуу Капчык — Бир файлдуу</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#0b0f19;
+      --glass: rgba(255,255,255,0.03);
+      --glass-border: rgba(255,255,255,0.08);
+      --muted:#9aa4b2;
+      --text:#eef6ff;
+      --accent-a:#5ea8ff; --accent-b:#6dd3ff;
+      --success:#34d399; --danger:#ff6b7a; --warning:#f6c85f;
+      --radius:16px; --blur:10px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#071021 0%,var(--bg) 100%);color:var(--text);-webkit-font-smoothing:antialiased}
+    body{padding:18px;display:flex;justify-content:center}
+    .app{width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 420px;gap:18px}
+    @media(max-width:880px){.app{grid-template-columns:1fr;padding:12px}}
+
+    .card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);backdrop-filter:blur(var(--blur));padding:16px;box-shadow:0 8px 40px rgba(2,6,12,0.6)}
+
+    header.app-header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent-a),var(--accent-b));display:flex;align-items:center;justify-content:center;font-weight:800;color:#04121f}
+    .title h1{margin:0;font-size:1.15rem}.title p{margin:0;color:var(--muted);font-size:0.86rem}
+
+    .status-pill{padding:8px 14px;border-radius:999px;font-weight:700;font-size:0.9rem;background:linear-gradient(90deg, rgba(52,211,153,0.08), rgba(109,158,255,0.02));color:#e6fff4;border:1px solid rgba(255,255,255,0.02)}
+
+    .left{display:grid;gap:12px}
+    .summary{display:flex;gap:12px}
+    .summary .card{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:110px}
+    .label{color:var(--muted);font-size:0.9rem}.value{font-size:1.4rem;font-weight:800;margin-top:8px}
+    .balance .value{color:var(--success);text-shadow:0 6px 30px rgba(52,211,153,0.08)}
+    .expenses .value{color:var(--danger);text-shadow:0 6px 30px rgba(255,107,122,0.08)}
+
+    .advice{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;font-weight:800;transition:box-shadow .25s,transform .18s}
+    .advice .dot{width:12px;height:12px;border-radius:50%}
+    .advice.info{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+    .advice.warn{background:linear-gradient(90deg, rgba(250,204,21,0.12), rgba(250,204,21,0.04));color:#fff9e6}
+    .advice.warn .dot{background:var(--warning)}
+    .advice.danger{background:linear-gradient(90deg, rgba(251,113,133,0.12), rgba(251,113,133,0.04));color:#fff1f2}
+    .advice.danger .dot{background:var(--danger)}
+
+    .form-card{display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;gap:10px}
+    @media(max-width:600px){.row{flex-direction:column}}
+    label{display:block;color:var(--muted);font-size:0.86rem;margin-bottom:6px}
+    input,select{width:100%;padding:14px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));color:var(--text);outline:none;font-size:0.98rem}
+    input::placeholder{color:rgba(255,255,255,0.26)}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border-radius:12px;border:none;color:#041021;font-weight:800;cursor:pointer;background:linear-gradient(90deg,var(--accent-a),var(--accent-b));box-shadow:0 12px 36px rgba(92,150,255,0.12), inset 0 -4px 16px rgba(0,0,0,0.12);transition:transform .12s,box-shadow .12s}
+    .btn.secondary{color:var(--text);background:linear-gradient(90deg, rgba(109,158,255,0.14), rgba(109,158,255,0.06));border:1px solid rgba(255,255,255,0.03)}
+    .btn:hover{transform:translateY(-3px);box-shadow:0 18px 46px rgba(92,150,255,0.18)}
+
+    .right{display:flex;flex-direction:column;gap:12px}
+    .chart-wrap{height:320px}
+    @media(max-width:880px){.chart-wrap{height:260px}}
+    .category-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:680px){.category-cards{grid-template-columns:1fr}}
+    .category{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.03)}
+    .progress{height:8px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+    .progress>i{display:block;height:100%;border-radius:999px}
+    .expenses-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+    .expenses-list li{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+
+    .empty{color:var(--muted);padding:12px;border-radius:10px;background:transparent;border:1px dashed rgba(255,255,255,0.02)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header card">
+      <div class="brand">
+        <div class="logo">АК</div>
+        <div class="title"><h1>Акылдуу Капчык</h1><p>Жеке финансыны акылманча башкаруу</p></div>
+      </div>
+      <div id="statusPill" class="status-pill">Бардыгы жакшы</div>
+    </header>
+
+    <section class="left">
+      <div class="summary">
+        <div class="card balance"><div class="label">Калган баланс</div><div id="balanceValue" class="value">100 000 сом</div></div>
+        <div class="card expenses"><div class="label">Жалпы чыгым</div><div id="expenseValue" class="value">0 сом</div></div>
+        <div class="card savings"><div class="label">Копилка</div><div id="savingsValue" class="value">100 000 сом</div></div>
+      </div>
+
+      <div id="adviceBox" class="card advice info"><div class="dot" style="background:linear-gradient(90deg,var(--accent-a),var(--accent-b))"></div><div id="adviceText">Финансылык кеңеш: категориялык лимиттерди көзөмөлдөңүз.</div></div>
+
+      <div class="card form-card">
+        <form id="expenseForm" autocomplete="off">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div><label for="amt">Сумма (сом)</label><input id="amt" type="number" min="1" step="50" placeholder="500" required></div>
+            <div><label for="catSelect">Категория</label><select id="catSelect" required></select></div>
+            <div style="display:flex;gap:10px"><button class="btn" type="submit">Чыгым кошуу</button><button id="exportCSV" type="button" class="btn secondary">Отчет (.CSV)</button></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Жаңы категория кошуу</strong></div>
+        <div style="display:flex;gap:10px;align-items:start">
+          <div style="flex:1"><label for="newName">Аты</label><input id="newName" type="text" placeholder="Мисалы: Спорт"></div>
+          <div style="width:140px"><label for="newLimit">Лимит (сом)</label><input id="newLimit" type="number" min="0" step="100" placeholder="1000"></div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:10px"><button id="addCatBtn" class="btn secondary">Категория кошуу</button><button id="resetBtn" class="btn secondary" style="background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)">Баштапкы абалга</button></div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:8px">Соңку чыгымдар</strong>
+        <ul id="txList" class="expenses-list"><li class="empty">Чыгымдар азырынча жок</li></ul>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div><div style="color:var(--muted);font-size:0.9rem">Айлык</div><div id="salaryDisplay" style="font-weight:800;font-size:1.15rem">100 000 сом</div></div>
+          <div style="width:160px"><label for="salaryInput">Айлык киргиз</label><input id="salaryInput" type="number" min="0" step="100" placeholder="100000"><button id="saveSalary" class="btn" style="margin-top:8px;width:100%;background:linear-gradient(90deg,#6d9eff,#7dd3fc)">Сактоо</button></div>
+        </div>
+        <div style="margin-top:8px;color:var(--muted);font-size:0.9rem">Категориялар жана лимит</div>
+        <div id="catsWrap" class="category-cards" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card chart-wrap"><canvas id="chartCanvas"></canvas></div>
+    </aside>
+  </div>
+
+  <script>
+    const DEFAULT_SALARY = 100000;
+    const DEFAULT_CATEGORIES = [
+      { name: 'Үй ижарасы', limit: 25000 },
+      { name: 'Тамак-аш', limit: 20000 },
+      { name: 'Коммуналдык төлөмдөр', limit: 5000 },
+      { name: 'Жол кире / бензин', limit: 5000 },
+      { name: 'Кийим-кече', limit: 5000 },
+      { name: 'Телефон жана интернет', limit: 2000 },
+      { name: 'Ден соолук жана дары-дармек', limit: 3000 },
+      { name: 'Эс алуу, кино, оюндар', limit: 10000 },
+      { name: 'Топтогон акча', limit: 20000 },
+      { name: 'Башка күтүлбөгөн чыгымдар', limit: 5000 },
+    ];
+
+    const LS = { salary:'akylduu_salary_v2', cats:'akylduu_cats_v2', tx:'akylduu_tx_v2' };
+
+    let salary = DEFAULT_SALARY;
+    let categories = [];
+    let expenses = [];
+
+    const balanceValue = document.getElementById('balanceValue');
+    const expenseValue = document.getElementById('expenseValue');
+    const savingsValue = document.getElementById('savingsValue');
+    const adviceBox = document.getElementById('adviceBox');
+    const adviceText = document.getElementById('adviceText');
+    const statusPill = document.getElementById('statusPill');
+
+    const catSelect = document.getElementById('catSelect');
+    const amtInput = document.getElementById('amt');
+    const expenseForm = document.getElementById('expenseForm');
+    const txList = document.getElementById('txList');
+
+    const catsWrap = document.getElementById('catsWrap');
+    const chartCtx = document.getElementById('chartCanvas').getContext('2d');
+
+    const salaryInput = document.getElementById('salaryInput');
+    const saveSalary = document.getElementById('saveSalary');
+    const salaryDisplay = document.getElementById('salaryDisplay');
+
+    const newName = document.getElementById('newName');
+    const newLimit = document.getElementById('newLimit');
+    const addCatBtn = document.getElementById('addCatBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const exportCSV = document.getElementById('exportCSV');
+
+    function hslForString(s){ let h=0; for(let i=0;i<s.length;i++) h = s.charCodeAt(i) + ((h<<5)-h); const hue=Math.abs(h)%360; const sat=60 + (Math.abs(h)%12); const l=52; return `hsl(${hue}, ${sat}%, ${l}%)`; }
+
+    function saveAll(){ localStorage.setItem(LS.salary,String(salary)); localStorage.setItem(LS.cats,JSON.stringify(categories)); localStorage.setItem(LS.tx,JSON.stringify(expenses)); }
+    function loadAll(){ const a=localStorage.getItem(LS.salary); const b=localStorage.getItem(LS.cats); const c=localStorage.getItem(LS.tx); salary = a?Number(a):DEFAULT_SALARY; categories = b?JSON.parse(b):DEFAULT_CATEGORIES.map(x=>({...x,color:hslForString(x.name)})); expenses = c?JSON.parse(c):[]; salaryInput.value = salary; salaryDisplay.textContent = salary.toLocaleString() + ' сом'; }
+
+    function renderCatSelect(){ catSelect.innerHTML=''; categories.forEach(c=>{ const o=document.createElement('option'); o.value=c.name; o.textContent=c.name; catSelect.appendChild(o); }); }
+    function getSpent(name){ return expenses.filter(e=>e.category===name).reduce((s,e)=>s+Number(e.amount),0); }
+
+    function renderCategoryCards(){ catsWrap.innerHTML=''; categories.forEach(c=>{ const spent=getSpent(c.name); const pct = c.limit>0?Math.min(100,Math.round((spent/c.limit)*100)):0; const el=document.createElement('div'); el.className='category card'; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:10px;align-items:center"><div style="width:12px;height:12px;border-radius:4px;background:${c.color}"></div><div class="name">${c.name}</div></div><div class="meta">${c.limit.toLocaleString()} сом</div></div><div style="display:flex;justify-content:space-between;align-items:center"><div class="meta">Колдонулган: ${spent.toLocaleString()} сом</div><div class="meta">${pct}%</div></div><div class="progress" aria-hidden><i style="width:${pct}%;background:${c.color}"></i></div>`; catsWrap.appendChild(el); }); }
+
+    function renderTxList(){ txList.innerHTML=''; if(!expenses.length){ txList.innerHTML = '<li class="empty">Чыгымдар азырынча жок</li>'; return; } const copy=[...expenses].reverse(); copy.forEach(t=>{ const li=document.createElement('li'); li.innerHTML = `<div><strong>${t.category}</strong><div class="meta">${new Date(t.date).toLocaleString()}</div></div><div style="font-weight:800;color:var(--danger)">-${Number(t.amount).toLocaleString()} сом</div>`; txList.appendChild(li); }); }
+
+    function updateSummary(){ const total = expenses.reduce((s,e)=>s+Number(e.amount),0); const balance=Math.max(salary-total,0); balanceValue.textContent = balance.toLocaleString()+' сом'; expenseValue.textContent = total.toLocaleString()+' сом'; savingsValue.textContent = balance.toLocaleString()+' сом'; salaryDisplay.textContent = salary.toLocaleString()+' сом'; if(salary>0 && total>=salary*0.8){ statusPill.textContent='Капчык коркунучта'; statusPill.style.background='linear-gradient(90deg, rgba(251,113,133,0.14), rgba(251,113,133,0.06))'; } else { statusPill.textContent='Бардыгы жакшы'; statusPill.style.background='linear-gradient(90deg, rgba(52,211,153,0.08), rgba(109,158,255,0.02))'; }
+      let top={level:0,msg:'Финансылык кеңеш: категориялык лимиттерди көзөмөлдөңүз.'}; categories.forEach(c=>{ const spent=getSpent(c.name); if(c.limit>0){ const r=spent/c.limit; if(r>=0.8 && top.level<2){ top={level:2,msg:`🚨 Шашылыш: ${c.name} лимити 80% же андан көп коротулду!`}; } else if(r>=0.5 && top.level<1){ top={level:1,msg:`⚠️ ${c.name} лимитинин 50% колдонулду.`}; } } }); adviceText.textContent=top.msg; adviceBox.classList.remove('info','warn','danger'); if(top.level===2) adviceBox.classList.add('danger'); else if(top.level===1) adviceBox.classList.add('warn'); else adviceBox.classList.add('info'); }
+
+    let chart=null; function updateChart(){ const labels=categories.map(c=>c.name); const data=labels.map(l=>getSpent(l)); const bg=categories.map(c=>c.color); const cfg={ type:'doughnut', data:{labels,datasets:[{data,backgroundColor:bg,hoverOffset:10}]}, options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}}} }; if(chart){ chart.data.labels=cfg.data.labels; chart.data.datasets[0].data=cfg.data.datasets[0].data; chart.data.datasets[0].backgroundColor=cfg.data.datasets[0].backgroundColor; chart.update(); return; } chart = new Chart(chartCtx,cfg); }
+
+    function addExpense(category,amount){ expenses.push({category,amount:Number(amount),date:new Date().toISOString()}); saveAll(); renderTxList(); renderCategoryCards(); updateChart(); updateSummary(); checkCategoryThresholds(category); }
+    function checkCategoryThresholds(catName){ const c=categories.find(x=>x.name===catName); if(!c) return; const spent=getSpent(catName); if(spent>=c.limit*0.8){ adviceText.textContent = `🚨 Шашылыш: ${c.name} лимити 80% же андан көп коротулду!`; adviceBox.classList.remove('info','warn'); adviceBox.classList.add('danger'); } else if(spent>=c.limit*0.5){ adviceText.textContent=`⚠️ ${c.name} лимитинин 50% колдонулду.`; adviceBox.classList.remove('info','danger'); adviceBox.classList.add('warn'); } }
+
+    function addCategory(name,limit){ name=name.trim(); if(!name){ alert('Категориянын атын киргизиңиз.'); return; } if(!limit || Number(limit)<=0){ alert('Жарактуу лимит киргизиңиз.'); return; } if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase())){ alert('Бул категория мурунтан бар.'); return; } const color=hslForString(name); categories.push({name,limit:Number(limit),color}); saveAll(); renderCatSelect(); renderCategoryCards(); updateChart(); updateSummary(); newName.value=''; newLimit.value=''; }
+
+    function exportToCsv(){ if(!expenses.length){ alert('Чыгымдар жок.'); return; } const header=['Категория','Сумма','Дата']; const rows = expenses.map(r => [r.category, r.amount, r.date]); const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download = `akylduu_expenses_${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+    function resetToDefaults(){ if(!confirm('Бардык категориялар жана чыгымдар өчүрүлөт. Улантуу?')) return; localStorage.removeItem(LS.salary); localStorage.removeItem(LS.cats); localStorage.removeItem(LS.tx); loadAll(); renderAll(); }
+
+    function renderAll(){ renderCatSelect(); renderCategoryCards(); renderTxList(); updateChart(); updateSummary(); }
+
+    expenseForm.addEventListener('submit',e=>{ e.preventDefault(); const amount=Number(amt.value||amtInput.value||document.getElementById('amt').value); const category = catSelect.value; if(!amount||amount<=0){ alert('Туура сумма киргизиңиз.'); return; } if(!category){ alert('Категория тандаңыз.'); return; } addExpense(category, amount); amtInput.value=''; });
+
+    addCatBtn.addEventListener('click',()=>addCategory(newName.value,newLimit.value));
+    exportCSV.addEventListener('click', exportToCsv);
+    resetBtn.addEventListener('click', resetToDefaults);
+    saveSalary.addEventListener('click',()=>{ const v=Number(salaryInput.value); if(!v||v<0){ alert('Туура айлык киргизиңиз.'); return; } salary=v; saveAll(); updateSummary(); });
+
+    function hslForString(s){ let h=0; for(let i=0;i<s.length;i++) h = s.charCodeAt(i) + ((h<<5)-h); const hue=Math.abs(h)%360; const sat = 60 + (Math.abs(h)%12); const l=52; return `hsl(${hue}, ${sat}%, ${l}%)`; }
+
+    // bootstrap
+    loadAll(); renderAll(); window.addEventListener('resize',()=>{ if(chart) chart.resize(); });
+  </script>
+</body>
+</html>
